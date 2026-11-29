@@ -3,7 +3,7 @@ set -euo pipefail
 
 system=$1
 tag=${TAG:-cache}
-flake=${FLAKE:-github:nix-community/emacs-overlay}
+flake=${FLAKE:-.}
 upstream=${UPSTREAM:-https://cache.nixos.org}
 
 work=$(mktemp -d)
