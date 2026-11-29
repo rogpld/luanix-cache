@@ -1,0 +1,4 @@
+{
+  "aarch64-darwin": ["emacs-igc-pgtk"],
+  "x86_64-linux": ["emacs-igc-pgtk"]
+}

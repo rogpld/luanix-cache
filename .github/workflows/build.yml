@@ -1,0 +1,52 @@
+name: build
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the cache release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view cache > /dev/null 2>&1; then
+            gh release create cache --title cache --notes "Nix binary cache for luanix"
+          fi
+          printf 'StoreDir: /nix/store\nWantMassQuery: 1\nPriority: 50\n' > nix-cache-info
+          gh release upload cache nix-cache-info --clobber
+
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            system: aarch64-darwin
+          - runner: ubuntu-latest
+            system: x86_64-linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            extra-substituters = https://nix-community.cachix.org
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIX_SECRET_KEY: ${{ secrets.NIX_SECRET_KEY }}
+        run: ./publish.sh "${{ matrix.system }}"
