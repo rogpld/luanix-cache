@@ -74,6 +74,10 @@
               (old: {
                 buildInputs = builtins.filter notMps old.buildInputs ++ [ mps ];
                 configureFlags = old.configureFlags ++ [ "--without-pop" ];
+                postPatch = old.postPatch + ''
+                  substituteInPlace lisp/ffap.el \
+                    --replace-fail '(not (zerop (ignore-errors' '(not (eql 0 (ignore-errors'
+                '';
               });
         }
       );
