@@ -4,10 +4,19 @@
   inputs = {
     emacs-overlay.url = "github:nix-community/emacs-overlay";
     nixpkgs.follows = "emacs-overlay/nixpkgs";
+    mps-src = {
+      url = "github:Ravenbrook/mps";
+      flake = false;
+    };
   };
 
   outputs =
-    { nixpkgs, emacs-overlay, ... }:
+    {
+      nixpkgs,
+      emacs-overlay,
+      mps-src,
+      ...
+    }:
     let
       systems = [
         "aarch64-darwin"
@@ -26,20 +35,47 @@
         );
     in
     {
-      packages = forAllSystems (pkgs: {
-        emacs-personal =
-          (pkgs.emacs-igc.override (
-            {
-              withImageMagick = true;
-              withCompressInstall = false;
-            }
-            // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-              withGTK3 = true;
-            }
-          )).overrideAttrs
-            (old: {
-              configureFlags = old.configureFlags ++ [ "--without-pop" ];
-            });
-      });
+      packages = forAllSystems (
+        pkgs:
+        let
+          mps = pkgs.stdenv.mkDerivation {
+            pname = "mps";
+            version = "master-${mps-src.shortRev or "dirty"}";
+            src = mps-src;
+            buildPhase = ''
+              runHook preBuild
+              cd code
+              $CC -c -O2 mps.c
+              $AR rvs libmps.a mps.o
+              runHook postBuild
+            '';
+            installPhase = ''
+              runHook preInstall
+              mkdir -p $out/include $out/lib
+              cp mps*.h $out/include/
+              cp libmps.a $out/lib/
+              runHook postInstall
+            '';
+          };
+          notMps = drv: (drv.pname or "") != "mps";
+        in
+        {
+          inherit mps;
+          emacs-personal =
+            (pkgs.emacs-igc.override (
+              {
+                withImageMagick = true;
+                withCompressInstall = false;
+              }
+              // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+                withGTK3 = true;
+              }
+            )).overrideAttrs
+              (old: {
+                buildInputs = builtins.filter notMps old.buildInputs ++ [ mps ];
+                configureFlags = old.configureFlags ++ [ "--without-pop" ];
+              });
+        }
+      );
     };
 }
