@@ -20,7 +20,7 @@ echo '{}' > "$index"
 : > "$work/closure"
 for attr in $(jq -r --arg s "$system" '.[$s][]' packages.json); do
     echo "building $attr for $system"
-    out=$(nix build --no-link --print-out-paths --accept-flake-config "$flake#packages.$system.$attr")
+    out=$(nix build --print-build-logs --no-link --print-out-paths --accept-flake-config "$flake#packages.$system.$attr")
     jq --arg a "$attr" --arg p "$out" '.[$a] = $p' "$index" > "$index.tmp"
     mv "$index.tmp" "$index"
     nix path-info --recursive "$out" >> "$work/closure"
