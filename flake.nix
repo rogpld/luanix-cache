@@ -74,9 +74,15 @@
               (old: {
                 buildInputs = builtins.filter notMps old.buildInputs ++ [ mps ];
                 configureFlags = old.configureFlags ++ [ "--without-pop" ];
-                postPatch = old.postPatch + ''
+                postPatch = (old.postPatch or "") + ''
                   substituteInPlace lisp/ffap.el \
                     --replace-fail '(not (zerop (ignore-errors' '(not (eql 0 (ignore-errors'
+                '';
+                buildPhase = ''
+                  runHook preBuild
+                  make -j$NIX_BUILD_CORES SHELL=$SHELL $makeFlags "''${makeFlagsArray[@]}" lisp
+                  make -j$NIX_BUILD_CORES SHELL=$SHELL $makeFlags "''${makeFlagsArray[@]}" $buildFlags "''${buildFlagsArray[@]}"
+                  runHook postBuild
                 '';
               });
         }
