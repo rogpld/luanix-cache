@@ -1,6 +1,14 @@
 name: build
 
 on:
+  push:
+      branches:
+        - main
+      paths:
+        - "flake.nix"
+        - "flake.lock"
+        - "publish.sh"
+        - ".github/workflows/**"
   workflow_dispatch:
   schedule:
     - cron: "0 5 * * 1"
