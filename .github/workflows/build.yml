@@ -9,9 +9,6 @@ on:
         - "flake.lock"
         - "publish.sh"
         - ".github/workflows/**"
-  workflow_dispatch:
-  schedule:
-    - cron: "0 5 * * 1"
 
 permissions:
   contents: write
